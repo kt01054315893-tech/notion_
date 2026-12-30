@@ -1,0 +1,363 @@
+<title>퇴근 시계</title>
+<meta name="claude:search" content="현재 시각과 날짜를 큰 픽셀 글꼴로 보여 주고, 출근부터 퇴근까지 하루 진행률 막대와 퇴근까지 남은 시간을 초 단위로 세는 시계 위젯입니다. 노트북 앞에 앉은 픽셀 고양이가 키보드를 칩니다. 출근·퇴근 시각은 톱니 버튼에서 바꿀 수 있고 기본은 09:00와 18:30입니다. 퇴근 카운트다운, 업무 시계, 노션 임베드용 위젯이라고도 부를 수 있습니다.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Do+Hyeon&display=swap" rel="stylesheet">
+<style>
+  /* Layout: 한 장짜리 카드. 왼쪽에 시각과 날짜, 오른쪽에 픽셀 고양이, 아래에 진행률 막대와 퇴근 카운트다운. */
+  :root {
+    --bg: #ece2cf;
+    --card: #f7f0e2;
+    --ink: #3a2a20;
+    --muted: #7a6756;
+    --line: #d6c7ab;
+    --hot: #cf3f25;
+    --bar: #3a2a20;
+    --track: #e2d5bc;
+    --px-o: #3a2a20;
+    --px-f: #d98c4b;
+    --px-w: #f3e3c8;
+    --px-e: #2a1d16;
+    --px-p: #e58f8f;
+    --px-g: #a3abb4;
+    --px-d: #5f6872;
+    --font-px: "DotGothic16", "Do Hyeon", ui-monospace, monospace;
+    --font-ko: "Do Hyeon", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17120f;
+      --card: #211a15;
+      --ink: #f1e6d4;
+      --muted: #a8957f;
+      --line: #3a2f26;
+      --hot: #ff7a5c;
+      --bar: #f1e6d4;
+      --track: #3a2f26;
+      --px-o: #f1e6d4;
+      --px-f: #e39a5a;
+      --px-w: #f3e3c8;
+      --px-e: #17120f;
+      --px-p: #e58f8f;
+      --px-g: #8b95a0;
+      --px-d: #5f6872;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #17120f;
+    --card: #211a15;
+    --ink: #f1e6d4;
+    --muted: #a8957f;
+    --line: #3a2f26;
+    --hot: #ff7a5c;
+    --bar: #f1e6d4;
+    --track: #3a2f26;
+    --px-o: #f1e6d4;
+    --px-f: #e39a5a;
+    --px-w: #f3e3c8;
+    --px-e: #17120f;
+    --px-p: #e58f8f;
+    --px-g: #8b95a0;
+    --px-d: #5f6872;
+    color-scheme: dark;
+  }
+
+  html, body { height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-ko);
+    padding-block: 12px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    display: grid;
+    place-items: center;
+  }
+  .card {
+    position: relative;
+    width: 100%;
+    max-width: 720px;
+    min-width: 0;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: clamp(16px, 4vw, 28px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 16px;
+    row-gap: 18px;
+    align-items: center;
+  }
+  .time {
+    font-family: var(--font-px);
+    font-size: clamp(3.2rem, 15vw, 6.4rem);
+    line-height: 1;
+    letter-spacing: 0.02em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .time sup {
+    font-size: 0.3em;
+    color: var(--muted);
+    margin-left: 0.2em;
+    vertical-align: top;
+    position: relative;
+    top: 0.35em;
+  }
+  .date {
+    margin-top: 10px;
+    font-family: var(--font-px);
+    font-size: clamp(1rem, 3.4vw, 1.4rem);
+    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums;
+  }
+  #px {
+    width: 128px;
+    height: 96px;
+    image-rendering: pixelated;
+    display: block;
+  }
+  .foot {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+  }
+  .track {
+    flex: 1 1 200px;
+    min-width: 0;
+    height: 6px;
+    background: var(--track);
+  }
+  .fill {
+    height: 100%;
+    width: 0;
+    background: var(--bar);
+    transition: width 0.4s linear;
+  }
+  .count {
+    font-size: clamp(1rem, 3.6vw, 1.3rem);
+    color: var(--hot);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .count.rest { color: var(--muted); }
+  .gear {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .gear:hover { border-color: var(--line); color: var(--ink); }
+  .gear:focus-visible, .btn:focus-visible, .panel input:focus-visible {
+    outline: 2px solid var(--hot);
+    outline-offset: 2px;
+  }
+  .panel {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    background: var(--card);
+    border-radius: 6px;
+    padding: clamp(16px, 4vw, 28px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 14px;
+  }
+  .panel h2 { margin: 0; font-size: 1.2rem; font-weight: 400; }
+  .row { display: flex; flex-wrap: wrap; gap: 12px 20px; }
+  .row label { display: grid; gap: 4px; font-size: 0.9rem; color: var(--muted); }
+  .panel input {
+    font: inherit;
+    font-family: var(--font-px);
+    font-size: 1.1rem;
+    color: var(--ink);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 6px 8px;
+    width: 8.5em;
+  }
+  .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .btn {
+    font: inherit;
+    font-size: 0.95rem;
+    padding: 6px 14px;
+    border-radius: 4px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .btn.primary { background: var(--ink); color: var(--card); border-color: var(--ink); }
+  .note { font-size: 0.85rem; color: var(--muted); min-height: 1.2em; }
+  .hint { font-size: 0.8rem; color: var(--muted); margin: 0; }
+</style>
+
+<main style="width:100%;display:grid;place-items:center">
+  <section class="card" aria-label="퇴근 시계">
+    <button class="gear" id="gear" type="button" aria-label="출근·퇴근 시각 설정" aria-expanded="false">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+
+    <div>
+      <div class="time"><span id="hm">--:--</span><sup id="sec">--</sup></div>
+      <div class="date" id="date">&nbsp;</div>
+    </div>
+    <canvas id="px" width="16" height="12" role="img" aria-label="노트북을 치는 픽셀 고양이"></canvas>
+
+    <div class="foot">
+      <div class="track" role="progressbar" aria-label="오늘 근무 진행률" aria-valuemin="0" aria-valuemax="100" id="bar"><div class="fill" id="fill"></div></div>
+      <div class="count" id="count">&nbsp;</div>
+    </div>
+
+    <form class="panel" id="panel" hidden>
+      <h2>근무 시간 설정</h2>
+      <div class="row">
+        <label for="f-start">출근 시각<input id="f-start" type="time" required></label>
+        <label for="f-end">퇴근 시각<input id="f-end" type="time" required></label>
+      </div>
+      <div class="actions">
+        <button class="btn primary" type="submit">저장</button>
+        <button class="btn" type="button" id="close">닫기</button>
+        <span class="note" id="note" role="status"></span>
+      </div>
+      <p class="hint">토·일은 카운트다운 대신 쉬는 날로 표시합니다. 설정은 이 브라우저에 저장됩니다.</p>
+    </form>
+  </section>
+</main>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var K = "commute-clock-v1";
+  var ok = function (t) { return /^([01]\d|2[0-3]):[0-5]\d$/.test(t || ""); };
+  var cfg = { start: "09:00", end: "18:30" };
+
+  try {
+    var saved = JSON.parse(localStorage.getItem(K) || "{}");
+    if (ok(saved.start)) cfg.start = saved.start;
+    if (ok(saved.end)) cfg.end = saved.end;
+  } catch (e) {}
+  try {
+    var q = new URLSearchParams(location.search);
+    if (ok(q.get("start"))) cfg.start = q.get("start");
+    if (ok(q.get("end"))) cfg.end = q.get("end");
+  } catch (e) {}
+  if (cfg.start >= cfg.end) { cfg.start = "09:00"; cfg.end = "18:30"; }
+
+  var DOW = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+  var pad = function (n) { return String(n).padStart(2, "0"); };
+  var at = function (d, t) {
+    var p = t.split(":");
+    var x = new Date(d);
+    x.setHours(+p[0], +p[1], 0, 0);
+    return x;
+  };
+  var fmt = function (ms) {
+    var s = Math.max(0, Math.floor(ms / 1000));
+    return pad(Math.floor(s / 3600)) + ":" + pad(Math.floor((s % 3600) / 60)) + ":" + pad(s % 60);
+  };
+
+  /* 16x12 픽셀 고양이. 두 프레임은 앞발 위치만 다르다. */
+  var fit = function (r) { return (r + "................").slice(0, 16); };
+  var head = [
+    "................",
+    "..oo........oo..",
+    "..ofo......ofo..",
+    "..offooooooffo..",
+    ".o" + "f".repeat(12) + "o.",
+    ".offeffffffeffo.",
+    ".offfffppfffffo.",
+    ".owwfffwwfffwwo.",
+    "..oooooooooooo.."
+  ].map(fit);
+  var lid = "." + "g".repeat(14) + ".";
+  var base = "d".repeat(16);
+  var A = head.concat([".f" + "g".repeat(12) + "f.", lid, base]);
+  var B = head.concat([".gf" + "g".repeat(9) + "fgg.", lid, base]);
+  var colorVar = { o: "--px-o", f: "--px-f", w: "--px-w", e: "--px-e", p: "--px-p", g: "--px-g", d: "--px-d" };
+  var flip = 0;
+  var ctx = $("px").getContext("2d");
+  function draw() {
+    var cs = getComputedStyle(document.documentElement);
+    ctx.clearRect(0, 0, 16, 12);
+    var rows = flip ? B : A;
+    for (var y = 0; y < rows.length; y++) {
+      for (var x = 0; x < 16; x++) {
+        var ch = rows[y].charAt(x);
+        if (ch === ".") continue;
+        ctx.fillStyle = cs.getPropertyValue(colorVar[ch]).trim();
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+  }
+
+  var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+  function tick() {
+    var n = new Date();
+    $("hm").textContent = pad(n.getHours()) + ":" + pad(n.getMinutes());
+    $("sec").textContent = pad(n.getSeconds());
+    $("date").textContent = n.getFullYear() + "-" + pad(n.getMonth() + 1) + "-" + pad(n.getDate()) + " " + DOW[n.getDay()];
+
+    var s = at(n, cfg.start), e = at(n, cfg.end);
+    var weekend = n.getDay() === 0 || n.getDay() === 6;
+    var p = 0, txt, rest = false;
+    if (weekend) { txt = "오늘은 쉬는 날"; rest = true; }
+    else if (n < s) { txt = "출근까지 " + fmt(s - n); rest = true; }
+    else if (n < e) { p = (n - s) / (e - s); txt = "퇴근까지 " + fmt(e - n); }
+    else { p = 1; txt = "퇴근 완료"; rest = true; }
+
+    $("fill").style.width = (p * 100).toFixed(2) + "%";
+    $("bar").setAttribute("aria-valuenow", String(Math.round(p * 100)));
+    $("count").textContent = txt;
+    $("count").className = "count" + (rest ? " rest" : "");
+    flip = reduce.matches ? 0 : n.getSeconds() % 2;
+    draw();
+  }
+
+  var panel = $("panel"), gear = $("gear");
+  function setPanel(open) {
+    panel.hidden = !open;
+    gear.setAttribute("aria-expanded", String(open));
+    if (open) {
+      $("f-start").value = cfg.start;
+      $("f-end").value = cfg.end;
+      $("note").textContent = "";
+      $("f-end").focus();
+    } else {
+      gear.focus();
+    }
+  }
+  gear.addEventListener("click", function () { setPanel(panel.hidden); });
+  $("close").addEventListener("click", function () { setPanel(false); });
+  document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && !panel.hidden) setPanel(false); });
+  panel.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var s = $("f-start").value, e = $("f-end").value;
+    if (!ok(s) || !ok(e) || s >= e) {
+      $("note").textContent = "출근 시각은 퇴근 시각보다 빨라야 해요";
+      return;
+    }
+    cfg.start = s; cfg.end = e;
+    try { localStorage.setItem(K, JSON.stringify(cfg)); } catch (err) {}
+    setPanel(false);
+    tick();
+  });
+
+  tick();
+  setInterval(tick, 1000);
+})();
+</script>
