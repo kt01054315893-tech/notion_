@@ -1,3 +1,8 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>퇴근 시계</title>
 <meta name="claude:search" content="현재 시각과 날짜를 큰 픽셀 글꼴로 보여 주고, 출근부터 퇴근까지 하루 진행률 막대와 퇴근까지 남은 시간을 초 단위로 세는 시계 위젯입니다. 노트북 앞에 앉은 픽셀 고양이가 키보드를 칩니다. 출근·퇴근 시각은 톱니 버튼에서 바꿀 수 있고 기본은 09:00와 18:30입니다. 퇴근 카운트다운, 업무 시계, 노션 임베드용 위젯이라고도 부를 수 있습니다.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -64,7 +69,8 @@
     color-scheme: dark;
   }
 
-  html, body { height: 100%; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; }
   body {
     background: var(--bg);
     color: var(--ink);
@@ -206,6 +212,8 @@
   .hint { font-size: 0.8rem; color: var(--muted); margin: 0; }
 </style>
 
+</head>
+<body>
 <main style="width:100%;display:grid;place-items:center">
   <section class="card" aria-label="퇴근 시계">
     <button class="gear" id="gear" type="button" aria-label="출근·퇴근 시각 설정" aria-expanded="false">
@@ -361,3 +369,5 @@
   setInterval(tick, 1000);
 })();
 </script>
+</body>
+</html>
